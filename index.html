@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12142b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Pulizia Casa</title>
+<style>
+:root{
+  --bg:#12142b; --panel:#1b1e3d; --card:#272b55; --card2:#2f3466;
+  --text:#f3f4ff; --muted:#9aa0d0; --accent:#7c5cff; --gold:#ffc83d; --ok:#2ee59d;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(120% 60% at 0% 0%,#2a2163 0%,transparent 60%),radial-gradient(120% 60% at 100% 100%,#153a5c 0%,transparent 60%),var(--bg);
+  color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;height:100dvh;overflow:hidden;overscroll-behavior:none;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+/* ---------- Top bar ---------- */
+.top{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px}
+.ring{position:relative;width:58px;height:58px;flex:0 0 58px}
+.ring svg{transform:rotate(-90deg)}
+.ring .bg{stroke:rgba(255,255,255,.1)}
+.ring .fg{stroke:url(#grad);transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:800}
+.gtxt{flex:1;min-width:0}
+.gtxt h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.2px}
+.gtxt p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.gbar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
+.gbar i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#2ee59d);border-radius:6px;transition:width .6s}
+.menu-btn{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.08);font-size:22px;display:grid;place-items:center}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.06);font-size:13px;font-weight:700;color:var(--muted);border:2px solid transparent;transition:.2s}
+.tab .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.tab.active{color:var(--text);background:rgba(255,255,255,.12)}
+.tab.over{border-color:var(--c);transform:scale(1.08);background:color-mix(in srgb,var(--c) 30%,transparent);color:#fff}
+
+/* ---------- Board ---------- */
+.board{position:relative;flex:1;display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:0 16px calc(env(safe-area-inset-bottom) + 14px);scroll-padding:0 16px;scrollbar-width:none}
+.board::-webkit-scrollbar{display:none}
+.is-dragging .board{scroll-snap-type:none}
+.col{flex:0 0 84vw;max-width:420px;scroll-snap-align:start;display:flex;flex-direction:column;background:var(--panel);border-radius:22px;overflow:hidden;border-top:5px solid var(--c);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.col-head{padding:14px 14px 10px;text-align:left;width:100%}
+.ch-row{display:flex;align-items:center;gap:10px}
+.avatar{width:40px;height:40px;border-radius:14px;background:var(--c);display:grid;place-items:center;font-weight:900;font-size:18px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);flex:0 0 40px}
+.ch-name{flex:1;min-width:0}
+.ch-name b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-name small{color:var(--muted);font-size:12px}
+.xp{background:rgba(255,200,61,.15);color:var(--gold);font-weight:800;font-size:13px;padding:5px 9px;border-radius:10px;white-space:nowrap}
+.edit{color:var(--muted);font-size:15px;margin-left:2px}
+.pbar{display:flex;align-items:center;gap:8px;margin-top:10px}
+.pbar .track{flex:1;height:10px;border-radius:10px;background:rgba(255,255,255,.08);overflow:hidden}
+.pbar .track i{display:block;height:100%;border-radius:10px;background:var(--c);transition:width .5s;box-shadow:0 0 12px var(--c)}
+.pbar span{font-size:12px;font-weight:800;color:var(--muted);min-width:36px;text-align:right}
+.col-body{flex:1;overflow-y:auto;padding:4px 12px 16px;-webkit-overflow-scrolling:touch}
+.empty{border:2px dashed rgba(255,255,255,.14);border-radius:var(--r);padding:28px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
+.empty b{font-size:28px;display:block;margin-bottom:6px}
+.col-body:has(.placeholder) .empty{display:none}
+
+.add-col{flex:0 0 60vw;max-width:300px;scroll-snap-align:start;border-radius:22px;border:2px dashed rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-weight:700}
+.add-col b{font-size:40px;line-height:1}
+
+/* ---------- Cards ---------- */
+.card{position:relative;display:flex;align-items:center;gap:12px;padding:12px;margin-bottom:10px;border-radius:var(--r);background:linear-gradient(135deg,var(--card),var(--card2));border-left:6px solid var(--c);box-shadow:0 4px 14px rgba(0,0,0,.25);transition:transform .15s;touch-action:manipulation}
+.card:active{transform:scale(.98)}
+.card .emo{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:26px;flex:0 0 46px}
+.card .info{flex:1;min-width:0}
+.card .name{font-weight:800;font-size:16px}
+.card .mini{height:6px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:7px;overflow:hidden}
+.card .mini i{display:block;height:100%;background:var(--c);border-radius:6px;transition:width .4s}
+.card .cnt{font-size:13px;font-weight:800;color:var(--muted)}
+.card.done{background:linear-gradient(135deg,#3b3410,#2a2a4d);border-left-color:var(--gold);box-shadow:0 0 0 2px rgba(255,200,61,.35),0 4px 18px rgba(255,200,61,.15)}
+.card.done .mini i{background:var(--gold)}
+.card.done .cnt{font-size:22px}
+.card.hidden{display:none}
+.ghost{position:fixed;z-index:1000;margin:0;pointer-events:none;transform:scale(1.05) rotate(2.5deg);box-shadow:0 20px 40px rgba(0,0,0,.5);opacity:.95}
+.placeholder{border-radius:var(--r);border:2px dashed var(--accent);background:rgba(124,92,255,.12);margin-bottom:10px}
+
+/* ---------- Modals ---------- */
+.overlay{position:fixed;inset:0;z-index:500;background:rgba(5,6,20,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.show{opacity:1;pointer-events:auto}
+.overlay.center{align-items:center;padding:20px}
+.sheet{width:100%;max-width:520px;background:var(--panel);border-radius:26px 26px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.3,1);max-height:90dvh;overflow-y:auto}
+.overlay.show .sheet{transform:none}
+.grab{width:44px;height:5px;border-radius:5px;background:rgba(255,255,255,.2);margin:0 auto 14px}
+.dialog{width:100%;max-width:400px;background:var(--panel);border-radius:26px;padding:24px 20px 20px;text-align:center;transform:scale(.8);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+.overlay.show .dialog{transform:none}
+
+.m-head{display:flex;align-items:center;gap:12px}
+.m-head .emo{font-size:34px;width:60px;height:60px;border-radius:18px;background:rgba(255,255,255,.08);display:grid;place-items:center}
+.m-head h2{margin:0;font-size:22px}
+.owner{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 25%,transparent);color:#fff}
+.owner.none{background:rgba(255,255,255,.08);color:var(--muted)}
+.close{margin-left:auto;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);font-size:18px;align-self:flex-start}
+.big-bar{margin:18px 0 6px;height:16px;border-radius:16px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+.big-bar i{display:block;height:100%;border-radius:16px;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 50%,#fff));transition:width .45s cubic-bezier(.2,.9,.3,1)}
+.bar-lbl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);font-weight:700;margin-bottom:12px}
+.task{display:flex;align-items:center;gap:14px;width:100%;padding:15px 14px;margin-bottom:9px;border-radius:16px;background:var(--card);text-align:left;font-size:15.5px;font-weight:600;transition:background .2s,transform .1s}
+.task:active{transform:scale(.98)}
+.box{width:28px;height:28px;flex:0 0 28px;border-radius:9px;border:2.5px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:16px;transition:.2s}
+.task.on{background:color-mix(in srgb,var(--c) 18%,var(--card))}
+.task.on .box{background:var(--c);border-color:var(--c);transform:scale(1.05)}
+.task.on .box::after{content:"✓";font-weight:900;color:#fff}
+.task.on .tl{text-decoration:line-through;opacity:.6}
+.task .pts{margin-left:auto;font-size:12px;color:var(--gold);font-weight:800;opacity:.8}
+.hint{font-size:12.5px;color:var(--muted);text-align:center;margin-top:6px}
+
+.trophy{font-size:72px;line-height:1;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(0) rotate(-30deg)}100%{transform:none}}
+.dialog h2{margin:12px 0 6px;font-size:24px}
+.dialog p{margin:0 0 14px;color:var(--muted);line-height:1.45}
+.bonus{display:inline-block;background:rgba(255,200,61,.15);color:var(--gold);font-weight:900;font-size:20px;padding:8px 16px;border-radius:14px;margin-bottom:14px}
+.btn{width:100%;padding:15px;border-radius:16px;background:linear-gradient(135deg,#7c5cff,#5a8bff);font-weight:800;font-size:16px;box-shadow:0 8px 20px rgba(124,92,255,.35)}
+.btn.ghostb{background:rgba(255,255,255,.08);box-shadow:none;margin-top:8px}
+.btn.danger{background:linear-gradient(135deg,#ff4d6d,#ff7a45);box-shadow:0 8px 20px rgba(255,77,109,.3)}
+.board-rank{text-align:left;margin:0 0 16px}
+.lb{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--card);margin-bottom:8px}
+.lb .avatar{width:34px;height:34px;flex-basis:34px;font-size:15px;border-radius:11px}
+.lb b{flex:1}
+.lb .xp{font-size:13px}
+
+/* menu */
+.menu{position:fixed;z-index:600;top:calc(env(safe-area-inset-top) + 64px);right:14px;background:var(--panel);border-radius:18px;padding:6px;min-width:210px;box-shadow:0 20px 50px rgba(0,0,0,.5);transform-origin:top right;transform:scale(.85);opacity:0;pointer-events:none;transition:.2s}
+.menu.show{transform:none;opacity:1;pointer-events:auto}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:12px;font-weight:700;font-size:15px;text-align:left}
+.menu button:active{background:rgba(255,255,255,.08)}
+.menu .red{color:#ff6b81}
+.menu-scrim{position:fixed;inset:0;z-index:590;display:none}
+.menu-scrim.show{display:block}
+
+/* edit player */
+.field{width:100%;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.12);background:var(--card);color:var(--text);font:inherit;font-size:17px;font-weight:700;outline:none;margin:10px 0 14px;-webkit-user-select:text;user-select:text}
+.field:focus{border-color:var(--accent)}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:18px}
+.sw{width:40px;height:40px;border-radius:50%;background:var(--c);border:3px solid transparent;transition:.15s}
+.sw.on{border-color:#fff;transform:scale(1.12);box-shadow:0 0 14px var(--c)}
+
+/* floating xp / toast */
+.float{position:fixed;z-index:1200;pointer-events:none;font-weight:900;color:var(--gold);font-size:18px;text-shadow:0 2px 8px rgba(0,0,0,.5);animation:floatUp 1s ease-out forwards}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-60px) scale(1)}}
+.toast{position:fixed;z-index:1100;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translate(-50%,30px);opacity:0;background:#fff;color:#1b1e3d;font-weight:800;padding:12px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.3s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translate(-50%,0);opacity:1}
+#confetti{position:fixed;inset:0;z-index:1300;pointer-events:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#2ee59d"/></linearGradient></defs></svg>
+
+<header class="top">
+  <div class="ring">
+    <svg width="58" height="58" viewBox="0 0 58 58"><circle class="bg" cx="29" cy="29" r="24" fill="none" stroke-width="7"/><circle class="fg" id="ringFg" cx="29" cy="29" r="24" fill="none" stroke-width="7" stroke-linecap="round"/></svg>
+    <b id="ringPct">0%</b>
+  </div>
+  <div class="gtxt">
+    <h1>Pulizia Casa ✨</h1>
+    <p id="gText">0 / 35 compiti</p>
+    <div class="gbar"><i id="gBar"></i></div>
+  </div>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+</header>
+
+<nav class="tabs" id="tabs"></nav>
+<main class="board" id="board"></main>
+
+<!-- menu -->
+<div class="menu-scrim" id="menuScrim"></div>
+<div class="menu" id="menu">
+  <button data-act="add">➕ Aggiungi giocatore</button>
+  <button data-act="howto">❓ Come si gioca</button>
+  <button data-act="reset" class="red">🔄 Ricomincia partita</button>
+</div>
+
+<!-- card modal -->
+<div class="overlay" id="cardModal"><div class="sheet" id="cardSheet"></div></div>
+<!-- finish modal -->
+<div class="overlay center" id="finishModal"><div class="dialog" id="finishBox"></div></div>
+<!-- generic dialog -->
+<div class="overlay center" id="dlgModal"><div class="dialog" id="dlgBox"></div></div>
+
+<div class="toast" id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+/* ================= Config ================= */
+const LS = 'pulizia-casa-v1';
+const TASKS = [
+  'Riordinare gli armadi',
+  'Spolverare',
+  'Pulire le superfici (armadi, tavoli…)',
+  "Passare l'aspirapolvere",
+  'Lavare il pavimento'
+];
+const ROOMS = [
+  {id:'nazar',    name:'Nazar',           emo:'🛹'},
+  {id:'ilia',     name:'Ilia',            emo:'🥊'},
+  {id:'bedroom',  name:'Camera da letto', emo:'🛏️'},
+  {id:'hall',     name:'Ingresso',        emo:'🚪'},
+  {id:'kitchen',  name:'Cucina',          emo:'🍳'},
+  {id:'bathroom', name:'Bagno',           emo:'🛁'},
+  {id:'terrazza', name:'Terrazza',        emo:'🌿'}
+];
+const COLORS = ['#ff5d8f','#3fa7ff','#ffb020','#2ecc71','#a66bff','#ff7a45','#14c7c7','#e84393'];
+const ROOMS_COLOR = '#8b90c9';
+const XP_TASK = 10, XP_ROOM = 50;
+const RANKS = [
+  [0,  'Coniglietto di polvere 🐰'],
+  [60, 'Cadetto Spugna 🧽'],
+  [150,'Cavaliere del Mocio 🧹'],
+  [260,'Maestro Aspirapolvere 🌀'],
+  [400,'Leggenda del Pulito 👑']
+];
+const roomById = Object.fromEntries(ROOMS.map(r => [r.id, r]));
+
+/* ================= State ================= */
+function fresh(){
+  return {
+    players:[{id:'p1',name:'Giocatore 1',color:COLORS[0]},{id:'p2',name:'Giocatore 2',color:COLORS[1]}],
+    tasks:Object.fromEntries(ROOMS.map(r => [r.id, TASKS.map(() => false)])),
+    cols:{rooms:ROOMS.map(r => r.id), p1:[], p2:[]},
+    seq:3, won:false
+  };
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(LS));
+    if(s && s.players && s.cols && s.tasks){
+      // make sure every room exists somewhere
+      const placed = new Set(Object.values(s.cols).flat());
+      ROOMS.forEach(r => {
+        if(!s.tasks[r.id]) s.tasks[r.id] = TASKS.map(() => false);
+        if(!placed.has(r.id)) s.cols.rooms.push(r.id);
+      });
+      return s;
+    }
+  }catch(e){}
+  return fresh();
+}
+let S = load();
+const save = () => localStorage.setItem(LS, JSON.stringify(S));
+
+const doneCount = id => S.tasks[id].filter(Boolean).length;
+const isDone = id => doneCount(id) === TASKS.length;
+const ownerOf = id => Object.keys(S.cols).find(k => S.cols[k].includes(id));
+const player = id => S.players.find(p => p.id === id);
+const colColor = id => id === 'rooms' ? ROOMS_COLOR : (player(id)?.color || ROOMS_COLOR);
+function colStats(cid){
+  const ids = S.cols[cid] || [];
+  const total = ids.length * TASKS.length;
+  const d = ids.reduce((a, id) => a + doneCount(id), 0);
+  const rooms = ids.filter(isDone).length;
+  return {total, d, rooms, n:ids.length, xp:d*XP_TASK + rooms*XP_ROOM, pct: total ? d/total : 0};
+}
+function rank(xp){ let r = RANKS[0]; for(const x of RANKS) if(xp >= x[0]) r = x; return r[1]; }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+
+/* ================= Render ================= */
+const board = $('#board'), tabs = $('#tabs');
+const RING_C = 2 * Math.PI * 24;
+$('#ringFg').style.strokeDasharray = RING_C;
+
+function columns(){
+  return [{id:'rooms', name:'Stanze', color:ROOMS_COLOR}, ...S.players];
+}
+
+function cardHTML(id, color){
+  const r = roomById[id], d = doneCount(id), done = d === TASKS.length;
+  return `<div class="card ${done?'done':''}" data-id="${id}" style="--c:${color}">
+    <div class="emo">${r.emo}</div>
+    <div class="info"><div class="name">${esc(r.name)}</div><div class="mini"><i style="width:${d/TASKS.length*100}%"></i></div></div>
+    <div class="cnt">${done ? '🏆' : d + '/' + TASKS.length}</div>
+  </div>`;
+}
+
+function colHTML(c){
+  const st = colStats(c.id), ids = S.cols[c.id] || [];
+  const isRooms = c.id === 'rooms';
+  const head = isRooms
+    ? `<div class="col-head"><div class="ch-row">
+         <div class="avatar">🏠</div>
+         <div class="ch-name"><b>Stanze</b><small>${st.n ? `${st.n} da assegnare · trascinale ai giocatori` : 'Tutte assegnate!'}</small></div>
+       </div>
+       <div class="pbar"><div class="track"><i style="width:${st.pct*100}%"></i></div><span>${Math.round(st.pct*100)}%</span></div></div>`
+    : `<button class="col-head" data-edit="${c.id}"><div class="ch-row">
+         <div class="avatar">${esc((c.name.trim()[0]||'?').toUpperCase())}</div>
+         <div class="ch-name"><b>${esc(c.name)} <span class="edit">✎</span></b><small>${rank(st.xp)}</small></div>
+         <div class="xp">⭐ ${st.xp} XP</div>
+       </div>
+       <div class="pbar"><div class="track"><i style="width:${st.pct*100}%"></i></div><span>${st.d}/${st.total}</span></div></button>`;
+  const empty = isRooms
+    ? `<div class="empty"><b>🎉</b>Tutte le stanze sono state prese!</div>`
+    : `<div class="empty"><b>👇</b>Tieni premuta una stanza<br>e trascinala qui</div>`;
+  return `<section class="col" data-col="${c.id}" style="--c:${c.color}">
+    ${head}
+    <div class="col-body">${ids.length ? ids.map(id => cardHTML(id, c.color)).join('') : empty}</div>
+  </section>`;
+}
+
+function render(){
+  // global progress
+  const total = ROOMS.length * TASKS.length;
+  const d = ROOMS.reduce((a, r) => a + doneCount(r.id), 0);
+  const pct = d / total;
+  $('#ringFg').style.strokeDashoffset = RING_C * (1 - pct);
+  $('#ringPct').textContent = Math.round(pct*100) + '%';
+  $('#gText').textContent = `${d} / ${total} compiti · ${ROOMS.filter(r => isDone(r.id)).length}/${ROOMS.length} stanze`;
+  $('#gBar').style.width = pct*100 + '%';
+
+  // tabs
+  const cols = columns();
+  tabs.innerHTML = cols.map(c => `<button class="tab" data-col="${c.id}" style="--c:${c.color}"><span class="dot"></span>${esc(c.name)}</button>`).join('');
+
+  // board (keep scroll positions)
+  const sl = board.scrollLeft, sc = {};
+  board.querySelectorAll('.col').forEach(el => sc[el.dataset.col] = el.querySelector('.col-body').scrollTop);
+  board.innerHTML = cols.map(colHTML).join('') + `<button class="add-col" id="addCol"><b>＋</b>Aggiungi giocatore</button>`;
+  board.scrollLeft = sl;
+  board.querySelectorAll('.col').forEach(el => { if(sc[el.dataset.col]) el.querySelector('.col-body').scrollTop = sc[el.dataset.col]; });
+  updateActiveTab();
+}
+
+function colStep(){
+  const c = board.querySelector('.col');
+  return c ? c.offsetWidth + 12 : 1;
+}
+function updateActiveTab(){
+  const i = Math.round(board.scrollLeft / colStep());
+  tabs.querySelectorAll('.tab').forEach((t, k) => t.classList.toggle('active', k === i));
+  const a = tabs.querySelector('.tab.active');
+  if(a && !drag) a.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+function scrollToCol(id, smooth = true){
+  const el = board.querySelector(`.col[data-col="${id}"]`);
+  if(el) board.scrollTo({left: el.offsetLeft - 16, behavior: smooth ? 'smooth' : 'auto'});
+}
+board.addEventListener('scroll', () => requestAnimationFrame(updateActiveTab), {passive:true});
+tabs.addEventListener('click', e => { const t = e.target.closest('.tab'); if(t) scrollToCol(t.dataset.col); });
+
+/* ================= Board clicks ================= */
+let suppressClick = false;
+board.addEventListener('click', e => {
+  if(suppressClick) return;
+  const card = e.target.closest('.card');
+  if(card) return openCard(card.dataset.id);
+  const ed = e.target.closest('[data-edit]');
+  if(ed) return editPlayer(ed.dataset.edit);
+  if(e.target.closest('#addCol')) return addPlayer();
+});
+document.addEventListener('contextmenu', e => { if(e.target.closest('.card')) e.preventDefault(); });
+
+/* ================= Drag & Drop (touch + mouse) ================= */
+let press = null, drag = null;
+const pt = e => { const t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e; return {x:t.clientX, y:t.clientY}; };
+
+function down(e){
+  const card = e.target.closest('.card');
+  if(!card || drag) return;
+  const p = pt(e);
+  press = {card, x:p.x, y:p.y, lx:p.x, ly:p.y, mouse:!e.touches};
+  if(!press.mouse) press.timer = setTimeout(startDrag, 280);
+}
+function move(e){
+  if(!press && !drag) return;
+  const p = pt(e);
+  if(drag){
+    e.preventDefault();
+    drag.x = p.x; drag.y = p.y;
+    placeGhost(); updateTarget();
+    return;
+  }
+  press.lx = p.x; press.ly = p.y;
+  const dist = Math.hypot(p.x - press.x, p.y - press.y);
+  if(press.mouse){ if(dist > 6) startDrag(); }
+  else if(dist > 10){ clearTimeout(press.timer); press = null; }
+}
+function up(){
+  if(press){ clearTimeout(press.timer); press = null; return; }
+  if(drag) endDrag();
+}
+board.addEventListener('touchstart', down, {passive:true});
+board.addEventListener('mousedown', e => { if(e.button === 0) down(e); });
+document.addEventListener('touchmove', move, {passive:false});
+document.addEventListener('mousemove', move);
+document.addEventListener('touchend', up);
+document.addEventListener('touchcancel', up);
+document.addEventListener('mouseup', up);
+
+function startDrag(){
+  const {card} = press;
+  const r = card.getBoundingClientRect();
+  const ghost = card.cloneNode(true);
+  ghost.classList.add('ghost');
+  ghost.style.width = r.width + 'px';
+  document.body.appendChild(ghost);
+  const ph = document.createElement('div');
+  ph.className = 'placeholder';
+  ph.style.height = r.height + 'px';
+  card.after(ph);
+  card.classList.add('hidden');
+  drag = {id:card.dataset.id, from:card.closest('.col').dataset.col, ghost, ph, dx:press.lx - r.left, dy:press.ly - r.top, x:press.lx, y:press.ly, tab:null};
+  press = null;
+  document.body.classList.add('is-dragging');
+  navigator.vibrate && navigator.vibrate(18);
+  placeGhost();
+  requestAnimationFrame(autoScroll);
+}
+function placeGhost(){
+  drag.ghost.style.left = (drag.x - drag.dx) + 'px';
+  drag.ghost.style.top = (drag.y - drag.dy) + 'px';
+}
+function updateTarget(){
+  const el = document.elementFromPoint(drag.x, drag.y);
+  tabs.querySelectorAll('.tab.over').forEach(t => t.classList.remove('over'));
+  const tab = el && el.closest('.tab');
+  if(tab){ tab.classList.add('over'); drag.tab = tab.dataset.col; return; }
+  drag.tab = null;
+  const col = el && el.closest('.col[data-col]');
+  if(!col) return;
+  const body = col.querySelector('.col-body');
+  let before = null;
+  for(const c of body.querySelectorAll('.card:not(.hidden)')){
+    const r = c.getBoundingClientRect();
+    if(drag.y < r.top + r.height/2){ before = c; break; }
+  }
+  if(before){ if(before.previousSibling !== drag.ph) body.insertBefore(drag.ph, before); }
+  else if(body.lastElementChild !== drag.ph) body.appendChild(drag.ph);
+}
+function autoScroll(){
+  if(!drag) return;
+  const E = 36, W = innerWidth;
+  let moved = false;
+  if(drag.x < E){ board.scrollLeft -= 10; moved = true; }
+  else if(drag.x > W - E){ board.scrollLeft += 10; moved = true; }
+  const el = document.elementFromPoint(drag.x, drag.y);
+  const body = el && el.closest('.col-body');
+  if(body){
+    const r = body.getBoundingClientRect();
+    if(drag.y < r.top + 40){ body.scrollTop -= 8; moved = true; }
+    else if(drag.y > r.bottom - 40){ body.scrollTop += 8; moved = true; }
+  }
+  if(moved) updateTarget();
+  requestAnimationFrame(autoScroll);
+}
+function endDrag(){
+  const {id, from, ph, ghost} = drag;
+  let target, index;
+  if(drag.tab){
+    target = drag.tab;
+    index = S.cols[target].filter(x => x !== id).length;
+  } else {
+    const body = ph.parentElement;
+    target = body.closest('.col').dataset.col;
+    index = [...body.querySelectorAll('.card:not(.hidden), .placeholder')].indexOf(ph);
+  }
+  ghost.remove(); ph.remove();
+  document.body.classList.remove('is-dragging');
+  const tabTarget = drag.tab;
+  drag = null;
+  suppressClick = true; setTimeout(() => suppressClick = false, 80);
+
+  S.cols[from] = S.cols[from].filter(x => x !== id);
+  S.cols[target].splice(Math.max(0, index), 0, id);
+  save(); render();
+  if(tabTarget) scrollToCol(tabTarget);
+  if(target !== from){
+    const r = roomById[id];
+    if(target === 'rooms') toast(`${r.emo} ${r.name} torna tra le stanze`);
+    else toast(`${r.emo} ${r.name} → ${player(target).name}${isDone(id) ? ' (+' + (TASKS.length*XP_TASK + XP_ROOM) + ' XP)' : ''}`);
+  }
+}
+
+/* ================= Modals ================= */
+function show(id){ $(id).classList.add('show'); }
+function hide(id){ $(id).classList.remove('show'); }
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => {
+  if(e.target === o && o.id !== 'finishModal') hide('#' + o.id);
+}));
+
+let openId = null;
+function openCard(id){ openId = id; renderSheet(); show('#cardModal'); }
+function renderSheet(){
+  const id = openId, r = roomById[id], own = ownerOf(id), p = player(own);
+  const color = colColor(own), d = doneCount(id);
+  $('#cardSheet').style.setProperty('--c', color);
+  $('#cardSheet').innerHTML = `
+    <div class="grab"></div>
+    <div class="m-head">
+      <div class="emo">${r.emo}</div>
+      <div><h2>${esc(r.name)}</h2>
+        ${p ? `<span class="owner">🧑 ${esc(p.name)}</span>` : `<span class="owner none">Non assegnata</span>`}
+      </div>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="big-bar"><i style="width:${d/TASKS.length*100}%"></i></div>
+    <div class="bar-lbl"><span>${d} di ${TASKS.length} fatti</span><span>${Math.round(d/TASKS.length*100)}%</span></div>
+    ${TASKS.map((t, i) => `<button class="task ${S.tasks[id][i] ? 'on' : ''}" data-i="${i}">
+        <span class="box"></span><span class="tl">${esc(t)}</span><span class="pts">+${XP_TASK}</span></button>`).join('')}
+    ${p ? '' : `<div class="hint">💡 Trascina la stanza su un giocatore per guadagnare XP</div>`}`;
+}
+$('#cardSheet').addEventListener('click', e => {
+  if(e.target.closest('[data-close]')) return hide('#cardModal');
+  const t = e.target.closest('.task');
+  if(t) toggleTask(+t.dataset.i, t);
+});
+
+function toggleTask(i, el){
+  const id = openId, was = isDone(id);
+  S.tasks[id][i] = !S.tasks[id][i];
+  save();
+  if(S.tasks[id][i]){
+    navigator.vibrate && navigator.vibrate(10);
+    const r = el.getBoundingClientRect();
+    floatText(`+${XP_TASK} XP`, r.right - 40, r.top);
+  }
+  render(); renderSheet();
+  if(!was && isDone(id)) setTimeout(() => completeRoom(id), 500);
+}
+
+function completeRoom(id){
+  hide('#cardModal');
+  confetti();
+  const r = roomById[id], own = ownerOf(id), p = player(own);
+  const allDone = ROOMS.every(x => isDone(x.id));
+  const box = $('#finishBox');
+  box.style.setProperty('--c', colColor(own));
+  if(allDone){
+    S.won = true; save();
+    const lb = S.players.map(pl => ({...pl, xp: colStats(pl.id).xp})).sort((a, b) => b.xp - a.xp);
+    box.innerHTML = `
+      <div class="trophy">👑</div>
+      <h2>Casa splendente!</h2>
+      <p>Tutte le ${ROOMS.length} stanze sono pulite. Siete fantastici!</p>
+      <div class="board-rank">${lb.map((pl, k) => `<div class="lb" style="--c:${pl.color}">
+        <span>${['🥇','🥈','🥉'][k] || '🏅'}</span><div class="avatar">${esc(pl.name[0]?.toUpperCase() || '?')}</div>
+        <b>${esc(pl.name)}</b><span class="xp">⭐ ${pl.xp}</span></div>`).join('')}</div>
+      <button class="btn" data-fin>Evviva! 🎉</button>`;
+    setTimeout(confetti, 700);
+  } else if(p){
+    const st = colStats(own);
+    box.innerHTML = `
+      <div class="trophy">🏆</div>
+      <h2>${esc(r.name)} è pulita!</h2>
+      <p>Bravissimo, <b style="color:${p.color}">${esc(p.name)}</b>! Stanza completata ${r.emo}</p>
+      <div class="bonus">+${XP_ROOM} XP bonus</div>
+      <p>Totale: <b style="color:var(--gold)">${st.xp} XP</b> · ${rank(st.xp)}</p>
+      <button class="btn" data-fin>Continua 💪</button>`;
+  } else {
+    box.innerHTML = `
+      <div class="trophy">✨</div>
+      <h2>${esc(r.name)} è pulita!</h2>
+      <p>Trascina la stanza su un giocatore per assegnargli gli XP.</p>
+      <button class="btn" data-fin>Ok!</button>`;
+  }
+  show('#finishModal');
+}
+$('#finishBox').addEventListener('click', e => {
+  if(e.target.closest('[data-fin]')){ hide('#finishModal'); hide('#cardModal'); hide('#dlgModal'); }
+});
+
+/* ---------- Players ---------- */
+function addPlayer(){
+  const used = new Set(S.players.map(p => p.color));
+  const color = COLORS.find(c => !used.has(c)) || COLORS[S.players.length % COLORS.length];
+  const id = 'p' + (S.seq++);
+  S.players.push({id, name:'Giocatore ' + (S.players.length + 1), color});
+  S.cols[id] = [];
+  save(); render();
+  setTimeout(() => { scrollToCol(id); editPlayer(id); }, 50);
+}
+function editPlayer(id){
+  const p = player(id);
+  let color = p.color;
+  const box = $('#dlgBox');
+  box.innerHTML = `
+    <h2 style="margin-top:0">Modifica giocatore</h2>
+    <input class="field" id="pName" maxlength="18" value="${esc(p.name)}">
+    <div class="swatches">${COLORS.map(c => `<button class="sw ${c === color ? 'on' : ''}" data-c="${c}" style="--c:${c}"></button>`).join('')}</div>
+    <button class="btn" id="pSave">Salva</button>
+    ${S.players.length > 1 ? `<button class="btn ghostb" id="pDel" style="color:#ff6b81">Elimina giocatore</button>` : ''}`;
+  box.onclick = e => {
+    const sw = e.target.closest('.sw');
+    if(sw){ color = sw.dataset.c; box.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s === sw)); }
+    if(e.target.id === 'pSave'){
+      p.name = $('#pName').value.trim() || p.name; p.color = color;
+      save(); render(); hide('#dlgModal');
+    }
+    if(e.target.id === 'pDel'){
+      S.cols.rooms.push(...S.cols[id]);
+      delete S.cols[id];
+      S.players = S.players.filter(x => x.id !== id);
+      save(); render(); hide('#dlgModal');
+      toast('Giocatore eliminato · stanze tornate in “Stanze”');
+    }
+  };
+  show('#dlgModal');
+}
+
+/* ---------- Menu ---------- */
+const menu = $('#menu'), scrim = $('#menuScrim');
+const closeMenu = () => { menu.classList.remove('show'); scrim.classList.remove('show'); };
+$('#menuBtn').onclick = () => { menu.classList.add('show'); scrim.classList.add('show'); };
+scrim.onclick = closeMenu;
+menu.onclick = e => {
+  const a = e.target.closest('[data-act]')?.dataset.act;
+  if(!a) return;
+  closeMenu();
+  if(a === 'add') addPlayer();
+  if(a === 'reset') confirmReset();
+  if(a === 'howto') howTo();
+};
+function confirmReset(){
+  $('#dlgBox').onclick = null;
+  $('#dlgBox').innerHTML = `
+    <div class="trophy">🧹</div>
+    <h2>Ricominciare la partita?</h2>
+    <p>Tutti i progressi, gli XP e i giocatori verranno cancellati.</p>
+    <button class="btn danger" id="rYes">Sì, ricomincia</button>
+    <button class="btn ghostb" id="rNo">Annulla</button>`;
+  $('#rYes').onclick = () => {
+    localStorage.removeItem(LS);
+    S = fresh(); save(); render(); scrollToCol('rooms', false);
+    hide('#dlgModal'); toast('Nuova partita! 🚀');
+  };
+  $('#rNo').onclick = () => hide('#dlgModal');
+  show('#dlgModal');
+}
+function howTo(){
+  $('#dlgBox').onclick = null;
+  $('#dlgBox').innerHTML = `
+    <div class="trophy">🎮</div>
+    <h2>Come si gioca</h2>
+    <p style="text-align:left">
+      👆 <b>Tieni premuta</b> una stanza e trascinala su un giocatore (anche sulle etichette in alto).<br><br>
+      ✅ <b>Tocca</b> una stanza per spuntare i compiti: <b style="color:var(--gold)">+${XP_TASK} XP</b> ciascuno.<br><br>
+      🏆 Finisci tutti i compiti di una stanza: <b style="color:var(--gold)">+${XP_ROOM} XP bonus</b>!<br><br>
+      👑 Sali di grado: da Coniglietto di polvere a Leggenda del Pulito.
+    </p>
+    <button class="btn" id="hOk">Capito!</button>`;
+  $('#hOk').onclick = () => hide('#dlgModal');
+  show('#dlgModal');
+}
+
+/* ---------- Effects ---------- */
+function floatText(txt, x, y){
+  const f = document.createElement('div');
+  f.className = 'float'; f.textContent = txt;
+  f.style.left = x + 'px'; f.style.top = y + 'px';
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 1000);
+}
+let toastT;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
+}
+const cv = $('#confetti'), cx = cv.getContext('2d');
+let parts = [], confRunning = false;
+function confetti(){
+  const dpr = devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = ['#ff5d8f','#3fa7ff','#ffc83d','#2ee59d','#a66bff','#ff7a45','#fff'];
+  for(let i = 0; i < 160; i++){
+    parts.push({
+      x: innerWidth/2 + (Math.random() - .5) * 60, y: innerHeight * .45,
+      vx: (Math.random() - .5) * 14, vy: -Math.random() * 16 - 6,
+      w: 6 + Math.random()*6, h: 8 + Math.random()*8,
+      r: Math.random()*6, vr: (Math.random() - .5) * .4,
+      c: cols[i % cols.length], life: 0
+    });
+  }
+  if(!confRunning){ confRunning = true; requestAnimationFrame(tick); }
+}
+function tick(){
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  parts.forEach(p => {
+    p.vy += .45; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r);
+    cx.fillStyle = p.c; cx.fillRect(-p.w/2, -p.h/2, p.w, p.h * Math.abs(Math.cos(p.life * .1)));
+    cx.restore();
+  });
+  parts = parts.filter(p => p.y < innerHeight + 40);
+  if(parts.length) requestAnimationFrame(tick);
+  else { confRunning = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
+}
+
+/* ---------- Init ---------- */
+render();
+if(!localStorage.getItem(LS + '-seen')){ localStorage.setItem(LS + '-seen', '1'); setTimeout(howTo, 400); }
+</script>
+</body>
+</html>
